@@ -1,1 +1,37 @@
+name: Telegram AI Story Video Editor
 
+on:
+  workflow_dispatch:
+
+jobs:
+  edit-video:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install FFmpeg & System Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libsm6 libxext6
+
+      - name: Install Libraries & Wav2Lip
+        run: |
+          pip install google-generativeai requests opencv-python librosa==0.9.1 numpy==1.23.5 scipy tqdm numba==0.56.4
+          pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
+          git clone https://github.com/Rudrabha/Wav2Lip.git
+          mkdir -p Wav2Lip/checkpoints
+          wget -O Wav2Lip/checkpoints/wav2lip_gan.pth "https://huggingface.co/camenduru/Wav2Lip/resolve/main/checkpoints/wav2lip_gan.pth"
+          wget -O Wav2Lip/face_detection/detection/sfd/s3fd.pth "https://www.adrianbulat.com/downloads/python-fan/s3fd-619a316812.pth"
+
+      - name: Run Telegram Story Editor
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+        run: python main.py
